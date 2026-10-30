@@ -1,0 +1,4 @@
+Model,Accuracy
+Random Forest,0.7614678899082569
+Decision Tree,0.6972477064220184
+Logistic Regression,0.6192660550458715
