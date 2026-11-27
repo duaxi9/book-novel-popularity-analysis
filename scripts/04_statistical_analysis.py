@@ -1,144 +1,81 @@
 
 import pandas as pd
-import numpy as np
 from pathlib import Path
 
-# ==========================================
-# 1. LOAD CLEANED DATA
-# ==========================================
+print("=" * 55)
+print("STATISTICAL ANALYSIS - BOOK POPULARITY PROJECT")
+print("=" * 55)
 
-file_path = Path("data/processed/books_cleaned.csv")
-df = pd.read_csv(file_path)
+# 1. Load cleaned dataset
+df = pd.read_csv("data/processed/books_cleaned.csv")
 
-print("=" * 60)
-print("STATISTICAL ANALYSIS - BOOK POPULARITY")
-print("=" * 60)
-
-# Convert numerical columns
+# 2. Convert numeric columns
 numeric_columns = [
-    "Rating",
-    "Num Ratings",
-    "Num Reviews",
-    "Number of pages",
-    "Year of publication",
-    "Price"
+    "review_count_parsed",
+    "overall_value",
+    "n_rave",
+    "n_positive",
+    "n_mixed",
+    "n_pan",
+    "mean_score"
 ]
 
-for col in numeric_columns:
-    df[col] = pd.to_numeric(df[col], errors="coerce")
+for column in numeric_columns:
+    df[column] = pd.to_numeric(df[column], errors="coerce")
 
-# ==========================================
-# 2. DESCRIPTIVE STATISTICS
-# ==========================================
+# 3. General information
+print("\n1. DATASET INFORMATION")
+print("Number of books:", len(df))
+print("Number of columns:", len(df.columns))
 
-print("\n1. DESCRIPTIVE STATISTICS")
+# 4. Descriptive statistics
+print("\n2. DESCRIPTIVE STATISTICS")
+print(df[numeric_columns].describe().round(2))
 
+# 5. Popularity distribution
+print("\n3. POPULARITY DISTRIBUTION")
+print(df["overall_label"].value_counts())
+
+print("\nPopularity percentages:")
 print(
-    df[numeric_columns].describe().round(2)
+    (df["overall_label"].value_counts(normalize=True) * 100)
+    .round(2)
 )
 
-# ==========================================
-# 3. POPULARITY STATISTICS
-# ==========================================
-
-print("\n2. POPULARITY STATISTICS")
-
-print("Average number of ratings:",
-      round(df["Num Ratings"].mean(), 2))
-
-print("Median number of ratings:",
-      round(df["Num Ratings"].median(), 2))
-
-print("Maximum number of ratings:",
-      df["Num Ratings"].max())
-
-print("Minimum number of ratings:",
-      df["Num Ratings"].min())
-
-# ==========================================
-# 4. CORRELATION ANALYSIS
-# ==========================================
-
-print("\n3. CORRELATION WITH BOOK POPULARITY")
-
-df["Log Num Ratings"] = np.log1p(df["Num Ratings"])
-
-correlation_columns = [
-    "Rating",
-    "Num Reviews",
-    "Number of pages",
-    "Year of publication",
-    "Price",
-    "Log Num Ratings"
-]
-
-correlations = (
-    df[correlation_columns]
-    .corr(numeric_only=True)["Log Num Ratings"]
-    .sort_values(ascending=False)
+# 6. Average review count by label
+print("\n4. AVERAGE REVIEWS BY POPULARITY LABEL")
+print(
+    df.groupby("overall_label")["review_count_parsed"]
+    .mean()
+    .round(2)
 )
 
-print(correlations.round(3))
+# 7. Critics' review statistics
+print("\n5. CRITICS' REVIEW STATISTICS")
+print("Average reviews:", round(df["review_count_parsed"].mean(), 2))
+print("Median reviews:", df["review_count_parsed"].median())
+print("Maximum reviews:", df["review_count_parsed"].max())
+print("Minimum reviews:", df["review_count_parsed"].min())
 
-# ==========================================
-# 5. CATEGORY ANALYSIS
-# ==========================================
+# 8. Correlation analysis
+print("\n6. CORRELATION MATRIX")
+print(df[numeric_columns].corr().round(2))
 
-print("\n4. POPULARITY BY CATEGORY")
+# 9. Save statistical report
+output_path = Path("data/processed/statistical_report.txt")
+output_path.parent.mkdir(parents=True, exist_ok=True)
 
-category_analysis = (
-    df.groupby("Category")
-    .agg(
-        Number_of_Books=("Title", "count"),
-        Average_Rating=("Rating", "mean"),
-        Average_Ratings_Count=("Num Ratings", "mean"),
-        Median_Ratings_Count=("Num Ratings", "median")
-    )
-    .sort_values(
-        by="Average_Ratings_Count",
-        ascending=False
-    )
-)
+with open(output_path, "w", encoding="utf-8") as file:
+    file.write("BOOK POPULARITY - STATISTICAL ANALYSIS\n\n")
+    file.write(str(df[numeric_columns].describe().round(2)))
+    file.write("\n\nPopularity distribution:\n")
+    file.write(str(df["overall_label"].value_counts()))
+    file.write("\n\nAverage reviews by popularity:\n")
+    file.write(str(
+        df.groupby("overall_label")["review_count_parsed"].mean()
+    ))
+    file.write("\n\nCorrelation matrix:\n")
+    file.write(str(df[numeric_columns].corr().round(2)))
 
-print(category_analysis.round(2).to_string())
-
-# Save category analysis
-category_analysis.to_csv(
-    "results/category_statistical_analysis.csv"
-)
-
-# ==========================================
-# 6. POPULARITY DISTRIBUTION
-# ==========================================
-
-print("\n5. POPULARITY DISTRIBUTION")
-
-low_threshold = df["Num Ratings"].quantile(0.25)
-high_threshold = df["Num Ratings"].quantile(0.75)
-
-df["Popularity"] = pd.cut(
-    df["Num Ratings"],
-    bins=[-np.inf, low_threshold, high_threshold, np.inf],
-    labels=["Low", "Medium", "High"],
-    include_lowest=True
-)
-
-print("Low popularity threshold:", round(low_threshold, 2))
-print("High popularity threshold:", round(high_threshold, 2))
-
-print("\nNumber of books in each class:")
-print(df["Popularity"].value_counts())
-
-# ==========================================
-# 7. FINAL RESULTS
-# ==========================================
-
-print("\n" + "=" * 60)
-print("STATISTICAL ANALYSIS COMPLETED!")
-print("=" * 60)
-
-print("\nTotal books analyzed:", len(df))
-print("Average book rating:", round(df["Rating"].mean(), 2))
-print("Average popularity:", round(df["Num Ratings"].mean(), 2))
-
-print("\nResults saved in the results folder.")
+print("\nStatistical analysis completed!")
+print("Report saved to:", output_path)

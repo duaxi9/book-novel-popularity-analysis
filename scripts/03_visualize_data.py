@@ -2,240 +2,257 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
+import ast
 from pathlib import Path
 
-# ==========================================
-# 1. LOAD CLEANED DATASET
-# ==========================================
+print("=" * 50)
+print("BOOK POPULARITY - DATA VISUALIZATION")
+print("=" * 50)
 
-file_path = Path("data/processed/books_cleaned.csv")
-results_path = Path("results")
+# 1. Load cleaned dataset
+df = pd.read_csv("data/processed/books_cleaned.csv")
 
-results_path.mkdir(parents=True, exist_ok=True)
+print("\nDataset loaded successfully!")
+print("Dataset shape:", df.shape)
 
-df = pd.read_csv(file_path)
+# 2. Create results folder
+output_folder = Path("results")
+output_folder.mkdir(parents=True, exist_ok=True)
 
-# Convert columns to numeric
-numeric_columns = [
-    "Rating",
-    "Num Ratings",
-    "Num Reviews",
-    "Number of pages",
-    "Year of publication",
-    "Price"
-]
-
-for column in numeric_columns:
-    df[column] = pd.to_numeric(df[column], errors="coerce")
-
+# Visualization style
 sns.set_theme(style="whitegrid")
 
-print("=" * 50)
-print("EXPLORATORY DATA ANALYSIS")
-print("=" * 50)
 
-print("\nDataset shape:", df.shape)
+# --------------------------------------------------
+# 1. BOOKS BY GENRE
+# --------------------------------------------------
 
-# ==========================================
-# 2. GENERAL STATISTICS
-# ==========================================
+all_genres = []
 
-print("\nAverage book rating:")
-print(round(df["Rating"].mean(), 2))
+for value in df["genres"].dropna().astype(str):
+    try:
+        parsed = ast.literal_eval(value)
 
-print("\nMost common categories:")
-print(df["Category"].value_counts().head(10))
+        if isinstance(parsed, list):
+            all_genres.extend(parsed)
+        else:
+            all_genres.extend(value.split(","))
 
-print("\nTop 10 most popular books:")
-print(
-    df.nlargest(10, "Num Ratings")[
-        ["Title", "Author", "Rating", "Num Ratings"]
-    ].to_string(index=False)
+    except (ValueError, SyntaxError):
+        all_genres.extend(value.split(","))
+
+genre_counts = (
+    pd.Series(all_genres)
+    .str.strip()
+    .value_counts()
+    .head(10)
 )
 
-# ==========================================
-# 3. GRAPH 1: BOOKS BY CATEGORY
-# ==========================================
+plt.figure(figsize=(10, 6))
+sns.barplot(x=genre_counts.values, y=genre_counts.index)
+
+plt.title("Top 10 Book Genres")
+plt.xlabel("Number of Books")
+plt.ylabel("Genre")
+plt.tight_layout()
+
+plt.savefig(output_folder / "01_books_by_genre.png")
+plt.close()
+
+
+# --------------------------------------------------
+# 2. BOOKS BY PUBLICATION YEAR
+# --------------------------------------------------
+
+df["publication_year"] = pd.to_datetime(
+    df["date_published"],
+    errors="coerce"
+).dt.year
+
+year_counts = (
+    df["publication_year"]
+    .value_counts()
+    .sort_index()
+)
 
 plt.figure(figsize=(12, 6))
+year_counts.plot(kind="line", marker="o")
 
-category_counts = df["Category"].value_counts().head(10)
+plt.title("Books by Publication Year")
+plt.xlabel("Publication Year")
+plt.ylabel("Number of Books")
+plt.tight_layout()
 
-sns.barplot(
-    x=category_counts.values,
-    y=category_counts.index
+plt.savefig(output_folder / "02_books_by_year.png")
+plt.close()
+
+
+# --------------------------------------------------
+# 3. BOOKS BY REVIEW CLASSIFICATION
+# --------------------------------------------------
+
+plt.figure(figsize=(8, 5))
+
+sns.countplot(
+    data=df,
+    x="overall_label",
+    order=df["overall_label"].value_counts().index
 )
 
-plt.title("Top 10 Categories by Number of Books")
-plt.xlabel("Number of Books")
-plt.ylabel("Category")
-
+plt.title("Books by Critics' Review Classification")
+plt.xlabel("Review Classification")
+plt.ylabel("Number of Books")
 plt.tight_layout()
-plt.savefig(results_path / "01_books_by_category.png", dpi=300)
-plt.show()
 
-# ==========================================
-# 4. GRAPH 2: DISTRIBUTION OF RATINGS
-# ==========================================
+plt.savefig(output_folder / "03_books_by_classification.png")
+plt.close()
+
+
+# --------------------------------------------------
+# 4. DISTRIBUTION OF CRITICS' REVIEWS
+# --------------------------------------------------
 
 plt.figure(figsize=(10, 6))
 
 sns.histplot(
-    df["Rating"].dropna(),
+    df["review_count_parsed"].dropna(),
     bins=20,
     kde=True
 )
 
-plt.title("Distribution of Book Ratings")
-plt.xlabel("Average Rating")
+plt.title("Distribution of Critics' Reviews per Book")
+plt.xlabel("Number of Reviews")
 plt.ylabel("Number of Books")
+plt.tight_layout()
+
+plt.savefig(output_folder / "04_reviews_distribution.png")
+plt.close()
+
+
+# --------------------------------------------------
+# 5. AVERAGE REVIEWS BY CLASSIFICATION
+# --------------------------------------------------
+
+average_reviews = (
+    df.groupby("overall_label")["review_count_parsed"]
+    .mean()
+    .sort_values()
+)
+
+plt.figure(figsize=(8, 5))
+
+sns.barplot(
+    x=average_reviews.index,
+    y=average_reviews.values
+)
+
+plt.title("Average Number of Reviews by Classification")
+plt.xlabel("Review Classification")
+plt.ylabel("Average Number of Reviews")
+plt.tight_layout()
+
+plt.savefig(output_folder / "05_average_reviews.png")
+plt.close()
+
+
+# --------------------------------------------------
+# 6. CRITICS' MEAN SCORES DISTRIBUTION
+# --------------------------------------------------
+
+plt.figure(figsize=(10, 6))
+
+sns.histplot(
+    df["mean_score"].dropna(),
+    bins=20,
+    kde=True
+)
+
+plt.title("Distribution of Critics' Mean Scores")
+plt.xlabel("Mean Score")
+plt.ylabel("Number of Books")
+plt.tight_layout()
+
+plt.savefig(output_folder / "06_mean_scores.png")
+plt.close()
+
+
+# --------------------------------------------------
+# 7. CRITICS' REVIEWS BY TYPE
+# --------------------------------------------------
+
+review_columns = [
+    "n_rave",
+    "n_positive",
+    "n_mixed",
+    "n_pan"
+]
+
+review_totals = df[review_columns].sum()
+
+plt.figure(figsize=(9, 5))
+
+sns.barplot(
+    x=review_totals.index,
+    y=review_totals.values
+)
+
+plt.title("Total Critics' Reviews by Type")
+plt.xlabel("Review Type")
+plt.ylabel("Total Number of Reviews")
+
+plt.xticks(
+    ticks=range(4),
+    labels=["Rave", "Positive", "Mixed", "Pan"]
+)
 
 plt.tight_layout()
-plt.savefig(results_path / "02_rating_distribution.png", dpi=300)
-plt.show()
 
-# ==========================================
-# 5. GRAPH 3: MOST POPULAR BOOKS
-# ==========================================
+plt.savefig(output_folder / "07_critics_review_types.png")
+plt.close()
 
-top_books = df.nlargest(10, "Num Ratings").sort_values(
-    "Num Ratings", ascending=True
+
+# --------------------------------------------------
+# 8. TOP 10 MOST REVIEWED BOOKS
+# --------------------------------------------------
+
+top_books = df.nlargest(
+    10,
+    "review_count_parsed"
 )
 
 plt.figure(figsize=(12, 7))
 
 sns.barplot(
     data=top_books,
-    x="Num Ratings",
-    y="Title"
+    x="review_count_parsed",
+    y="title"
 )
 
-plt.title("Top 10 Most Popular Books")
-plt.xlabel("Number of Ratings")
+plt.title("Top 10 Most Reviewed Books")
+plt.xlabel("Number of Critics' Reviews")
 plt.ylabel("Book Title")
-
 plt.tight_layout()
-plt.savefig(results_path / "03_top_popular_books.png", dpi=300)
-plt.show()
 
-# ==========================================
-# 6. GRAPH 4: RATING VS POPULARITY
-# ==========================================
+plt.savefig(output_folder / "08_top_reviewed_books.png")
+plt.close()
 
-plt.figure(figsize=(10, 6))
 
-sns.scatterplot(
-    data=df,
-    x="Rating",
-    y="Num Ratings",
-    hue="Category",
-    legend=False,
-    alpha=0.7
-)
-
-plt.yscale("log")
-
-plt.title("Average Rating vs Book Popularity")
-plt.xlabel("Average Rating")
-plt.ylabel("Number of Ratings (Log Scale)")
-
-plt.tight_layout()
-plt.savefig(results_path / "04_rating_vs_popularity.png", dpi=300)
-plt.show()
-
-# ==========================================
-# 7. GRAPH 5: NUMBER OF PAGES VS POPULARITY
-# ==========================================
-
-plt.figure(figsize=(10, 6))
-
-sns.scatterplot(
-    data=df,
-    x="Number of pages",
-    y="Num Ratings",
-    alpha=0.7
-)
-
-plt.yscale("log")
-
-plt.title("Book Length vs Popularity")
-plt.xlabel("Number of Pages")
-plt.ylabel("Number of Ratings (Log Scale)")
-
-plt.tight_layout()
-plt.savefig(results_path / "05_pages_vs_popularity.png", dpi=300)
-plt.show()
-
-# ==========================================
-# 8. GRAPH 6: PUBLICATION YEAR
-# ==========================================
-
-year_counts = (
-    df["Year of publication"]
-    .dropna()
-    .astype(int)
-    .value_counts()
-    .sort_index()
-)
-
-plt.figure(figsize=(12, 6))
-
-plt.plot(
-    year_counts.index,
-    year_counts.values,
-    marker="o"
-)
-
-plt.title("Number of Books by Publication Year")
-plt.xlabel("Publication Year")
-plt.ylabel("Number of Books")
-plt.xticks(rotation=45)
-
-plt.tight_layout()
-plt.savefig(results_path / "06_books_by_year.png", dpi=300)
-plt.show()
-
-# ==========================================
-# 9. CORRELATION ANALYSIS
-# ==========================================
-
-correlation_columns = [
-    "Rating",
-    "Num Ratings",
-    "Num Reviews",
-    "Number of pages",
-    "Year of publication",
-    "Price"
-]
-
-correlation = df[correlation_columns].corr()
-
-plt.figure(figsize=(10, 7))
-
-sns.heatmap(
-    correlation,
-    annot=True,
-    cmap="coolwarm",
-    fmt=".2f",
-    linewidths=0.5
-)
-
-plt.title("Correlation Between Numerical Variables")
-
-plt.tight_layout()
-plt.savefig(results_path / "07_correlation_heatmap.png", dpi=300)
-plt.show()
-
-# ==========================================
-# 10. FINAL SUMMARY
-# ==========================================
+# --------------------------------------------------
+# FINAL RESULTS
+# --------------------------------------------------
 
 print("\n" + "=" * 50)
-print("EDA COMPLETED SUCCESSFULLY!")
+print("VISUALIZATION COMPLETED SUCCESSFULLY!")
 print("=" * 50)
 
-print("\nTotal books:", len(df))
-print("Average rating:", round(df["Rating"].mean(), 2))
-print("Average number of ratings:", round(df["Num Ratings"].mean(), 2))
+print("\n8 visualizations have been created.")
 
-print("\nAll graphs saved in the results folder!")
+print("\nResults saved in:")
+print(output_folder.resolve())
+
+print("\nGenerated files:")
+
+for file in sorted(output_folder.glob("*.png")):
+    print("-", file.name)
+
+print("\nAll done!")

@@ -1,123 +1,102 @@
 
 import pandas as pd
-import re
 from pathlib import Path
 
 print("=" * 50)
 print("DATA CLEANING - BOOK POPULARITY PROJECT")
 print("=" * 50)
 
-# 1. Load original dataset
-input_path = Path("data/raw/books_dataset.csv")
+# 1. Load datasets
+scraped_path = Path("data/raw/books_scraped.csv")
+original_path = Path("data/raw/books.csv")
 output_path = Path("data/processed/books_cleaned.csv")
 
-df = pd.read_csv(input_path)
+scraped = pd.read_csv(scraped_path)
+original = pd.read_csv(original_path)
 
-print("\nOriginal dataset shape:", df.shape)
+print("\nScraped dataset:", scraped.shape)
+print("Original dataset:", original.shape)
 
-# 2. Rename incorrect column name
-df.rename(columns={"Tittle": "Title"}, inplace=True)
+# 2. Keep successfully scraped URLs
+scraped = scraped[
+    scraped["status"].astype(str).str.lower() == "ok"
+].copy()
 
-# 3. Remove exact duplicates
-duplicates = df.duplicated().sum()
-df.drop_duplicates(inplace=True)
+scraped = scraped.dropna(subset=["url"])
+scraped = scraped.drop_duplicates(subset=["url"])
 
-print("\nDuplicates removed:", duplicates)
+# 3. Prepare original metadata
+original = original.drop_duplicates(subset=["url"])
 
-# 4. Clean publication year
-df["Year of publication"] = (
-    df["Year of publication"]
-    .astype("string")
-    .str.extract(r"(\d{4})")[0]
+# 4. Match scraped books with original metadata
+df = scraped[["url"]].merge(
+    original,
+    on="url",
+    how="inner",
+    validate="one_to_one"
 )
 
-df["Year of publication"] = pd.to_numeric(
-    df["Year of publication"], errors="coerce"
-)
+print("\nMatched books:", len(df))
 
-# 5. Extract number of pages
-df["Number of pages"] = (
-    df["Number of pages"]
-    .astype("string")
-    .str.extract(r"(\d+)")[0]
-)
+# 5. Clean text columns
+text_columns = [
+    "title", "author", "publisher", "isbn",
+    "genres", "description", "overall_label"
+]
 
-df["Number of pages"] = pd.to_numeric(
-    df["Number of pages"], errors="coerce"
-)
+for column in text_columns:
+    df[column] = df[column].astype("string").str.strip()
 
-# 6. Extract price
-df["Price"] = (
-    df["Price"]
-    .astype("string")
-    .str.extract(r"\$([\d,]+\.?\d*)")[0]
-)
-
-df["Price"] = pd.to_numeric(
-    df["Price"].str.replace(",", "", regex=False),
+# 6. Convert publication date
+df["date_published"] = pd.to_datetime(
+    df["date_published"],
     errors="coerce"
 )
 
-# 7. Clean number of ratings
-df["Num Ratings"] = (
-    df["Num Ratings"]
-    .astype("string")
-    .str.replace(",", "", regex=False)
-    .str.extract(r"(\d+)")[0]
-)
+# 7. Convert numeric columns
+numeric_columns = [
+    "overall_value",
+    "review_count_stated",
+    "review_count_parsed",
+    "n_rave",
+    "n_positive",
+    "n_mixed",
+    "n_pan",
+    "mean_score"
+]
 
-df["Num Ratings"] = pd.to_numeric(
-    df["Num Ratings"], errors="coerce"
-)
+for column in numeric_columns:
+    df[column] = pd.to_numeric(
+        df[column], errors="coerce"
+    )
 
-# 8. Clean number of reviews
-df["Num Reviews"] = (
-    df["Num Reviews"]
-    .astype("string")
-    .str.replace(",", "", regex=False)
-    .str.extract(r"(\d+)")[0]
-)
+# 8. Remove rows without essential information
+df = df.dropna(subset=["title", "overall_label"])
 
-df["Num Reviews"] = pd.to_numeric(
-    df["Num Reviews"], errors="coerce"
-)
-
-# 9. Convert rating to numeric
-df["Rating"] = pd.to_numeric(
-    df["Rating"], errors="coerce"
-)
-
-# 10. Clean text columns
-for column in ["Title", "Category", "Author"]:
-    df[column] = df[column].astype("string").str.strip()
-
-# 11. Remove rows without essential information
-df.dropna(
-    subset=[
-        "Title",
-        "Author",
-        "Year of publication",
-        "Rating",
-        "Num Ratings"
-    ],
-    inplace=True
-)
-
-# 12. Save cleaned dataset
+# 9. Save cleaned dataset
 output_path.parent.mkdir(parents=True, exist_ok=True)
-df.to_csv(output_path, index=False)
 
-# 13. Display results
-print("\nCleaned dataset shape:", df.shape)
+df.to_csv(
+    output_path,
+    index=False,
+    encoding="utf-8-sig"
+)
 
-print("\nNew column types:")
-print(df.dtypes)
+# 10. Display results
+print("\n" + "=" * 50)
+print("CLEANING RESULTS")
+print("=" * 50)
 
-print("\nMissing values after cleaning:")
+print("\nFinal dataset shape:", df.shape)
+
+print("\nMissing values:")
 print(df.isnull().sum())
 
-print("\nFirst 5 cleaned books:")
-print(df.head())
+print("\nPopularity distribution:")
+print(df["overall_label"].value_counts())
+
+print("\nFirst 5 books:")
+print(df.head().to_string())
 
 print("\nCleaned dataset saved successfully!")
-print("File location:", output_path)
+print("Location:", output_path)
