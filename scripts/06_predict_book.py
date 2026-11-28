@@ -6,10 +6,10 @@ print("=" * 50)
 print("BOOK CRITICS' REVIEW LABEL PREDICTION")
 print("=" * 50)
 
-# 1. Load trained model
+
 model = joblib.load("models/book_popularity_model.pkl")
 
-# 2. Ask user for book information
+
 print("\nEnter the book information:\n")
 
 genre = input("Genre (example: Fiction): ")
@@ -21,7 +21,7 @@ reviews = int(input("Number of critics' reviews: "))
 
 description = input("Book description: ")
 
-# 3. Prepare input
+
 new_book = pd.DataFrame([{
     "genres": genre,
     "author": author,
@@ -31,10 +31,10 @@ new_book = pd.DataFrame([{
     "description": description
 }])
 
-# 4. Make prediction
+
 prediction = model.predict(new_book)[0]
 
-# 5. Display result
+
 print("\n" + "=" * 50)
 print("PREDICTION RESULT")
 print("=" * 50)

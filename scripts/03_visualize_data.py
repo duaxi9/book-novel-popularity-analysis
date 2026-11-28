@@ -9,7 +9,7 @@ print("=" * 50)
 print("BOOK POPULARITY - DATA VISUALIZATION")
 print("=" * 50)
 
-# 1. Load cleaned dataset
+
 df = pd.read_csv("data/processed/books_cleaned.csv")
 
 print("\nDataset loaded successfully!")
@@ -23,9 +23,7 @@ output_folder.mkdir(parents=True, exist_ok=True)
 sns.set_theme(style="whitegrid")
 
 
-# --------------------------------------------------
-# 1. BOOKS BY GENRE
-# --------------------------------------------------
+
 
 all_genres = []
 
@@ -60,9 +58,6 @@ plt.savefig(output_folder / "01_books_by_genre.png")
 plt.close()
 
 
-# --------------------------------------------------
-# 2. BOOKS BY PUBLICATION YEAR
-# --------------------------------------------------
 
 df["publication_year"] = pd.to_datetime(
     df["date_published"],
@@ -87,9 +82,6 @@ plt.savefig(output_folder / "02_books_by_year.png")
 plt.close()
 
 
-# --------------------------------------------------
-# 3. BOOKS BY REVIEW CLASSIFICATION
-# --------------------------------------------------
 
 plt.figure(figsize=(8, 5))
 
@@ -108,10 +100,6 @@ plt.savefig(output_folder / "03_books_by_classification.png")
 plt.close()
 
 
-# --------------------------------------------------
-# 4. DISTRIBUTION OF CRITICS' REVIEWS
-# --------------------------------------------------
-
 plt.figure(figsize=(10, 6))
 
 sns.histplot(
@@ -128,10 +116,6 @@ plt.tight_layout()
 plt.savefig(output_folder / "04_reviews_distribution.png")
 plt.close()
 
-
-# --------------------------------------------------
-# 5. AVERAGE REVIEWS BY CLASSIFICATION
-# --------------------------------------------------
 
 average_reviews = (
     df.groupby("overall_label")["review_count_parsed"]
@@ -155,9 +139,6 @@ plt.savefig(output_folder / "05_average_reviews.png")
 plt.close()
 
 
-# --------------------------------------------------
-# 6. CRITICS' MEAN SCORES DISTRIBUTION
-# --------------------------------------------------
 
 plt.figure(figsize=(10, 6))
 
@@ -176,9 +157,6 @@ plt.savefig(output_folder / "06_mean_scores.png")
 plt.close()
 
 
-# --------------------------------------------------
-# 7. CRITICS' REVIEWS BY TYPE
-# --------------------------------------------------
 
 review_columns = [
     "n_rave",
@@ -211,9 +189,7 @@ plt.savefig(output_folder / "07_critics_review_types.png")
 plt.close()
 
 
-# --------------------------------------------------
-# 8. TOP 10 MOST REVIEWED BOOKS
-# --------------------------------------------------
+
 
 top_books = df.nlargest(
     10,
@@ -237,9 +213,7 @@ plt.savefig(output_folder / "08_top_reviewed_books.png")
 plt.close()
 
 
-# --------------------------------------------------
-# FINAL RESULTS
-# --------------------------------------------------
+
 
 print("\n" + "=" * 50)
 print("VISUALIZATION COMPLETED SUCCESSFULLY!")

@@ -18,10 +18,9 @@ print("=" * 55)
 print("MACHINE LEARNING - BOOK POPULARITY PREDICTION")
 print("=" * 55)
 
-# 1. Load dataset
 df = pd.read_csv("data/processed/books_cleaned.csv")
 
-# 2. Prepare target
+
 df["overall_label"] = df["overall_label"].astype("string").str.strip().str.lower()
 
 df = df.dropna(subset=["overall_label", "title"]).copy()
@@ -30,7 +29,7 @@ df = df.dropna(subset=["overall_label", "title"]).copy()
 counts = df["overall_label"].value_counts()
 df = df[df["overall_label"].isin(counts[counts >= 2].index)].copy()
 
-# 3. Prepare features
+
 df["publication_year"] = pd.to_datetime(
     df["date_published"], errors="coerce"
 ).dt.year
@@ -57,7 +56,7 @@ X = df[
 
 y = df["overall_label"]
 
-# 4. Split dataset
+
 X_train, X_test, y_train, y_test = train_test_split(
     X,
     y,
@@ -66,7 +65,7 @@ X_train, X_test, y_train, y_test = train_test_split(
     stratify=y
 )
 
-# 5. Preprocessing
+
 categorical_features = ["genres", "author", "publisher"]
 numeric_features = ["publication_year", "review_count_parsed"]
 
@@ -96,7 +95,7 @@ preprocessor = ColumnTransformer(
     ]
 )
 
-# 6. Define models
+
 models = {
     "Logistic Regression": LogisticRegression(max_iter=1000),
     "Decision Tree": DecisionTreeClassifier(
@@ -115,7 +114,6 @@ best_accuracy = -1
 best_model = None
 best_name = ""
 
-# 7. Train and evaluate
 for name, classifier in models.items():
 
     print("\nTraining:", name)
@@ -144,7 +142,7 @@ for name, classifier in models.items():
         best_model = model
         best_name = name
 
-# 8. Save results and best model
+
 results_df = pd.DataFrame(results)
 print("\nMODEL COMPARISON")
 print(results_df.to_string(index=False))

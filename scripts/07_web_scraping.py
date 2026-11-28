@@ -8,11 +8,11 @@ import time
 import json
 import os
 
-# FILES
+
 INPUT_FILE = "data/raw/books.csv"
 OUTPUT_FILE = "data/raw/books_scraped.csv"
 
-# SETTINGS
+
 LIMIT = 5000
 DELAY = 2
 
@@ -22,7 +22,7 @@ HEADERS = {
 
 BASE_URL = "https://bookmarks.reviews"
 
-# 1. CHECK SCRAPING PERMISSION
+
 print("Checking website robots.txt...")
 
 try:
@@ -45,7 +45,7 @@ except requests.RequestException as error:
     print("Stopping. Do not scrape until permission is confirmed.")
     raise SystemExit
 
-# 2. LOAD BOOK URLS
+
 df = pd.read_csv(INPUT_FILE)
 
 df = df.dropna(subset=["url"])
@@ -55,7 +55,7 @@ urls = df["url"].head(LIMIT).tolist()
 
 print("Books to process:", len(urls))
 
-# 3. SCRAPE BOOK PAGES
+
 scraped_books = []
 
 session = requests.Session()
@@ -85,7 +85,6 @@ for index, url in enumerate(urls, start=1):
             "status": "ok"
         }
 
-        # Extract structured book information
         for script in soup.find_all(
             "script",
             type="application/ld+json"
@@ -118,7 +117,7 @@ for index, url in enumerate(urls, start=1):
             except (json.JSONDecodeError, TypeError):
                 continue
 
-        # Extract visible page information
+      
         if not book["title"]:
             heading = soup.find("h1")
             if heading:
@@ -148,7 +147,7 @@ for index, url in enumerate(urls, start=1):
 
     time.sleep(DELAY)
 
-    # Save progress every 100 books
+
     if index % 100 == 0:
         pd.DataFrame(scraped_books).to_csv(
             OUTPUT_FILE,
@@ -157,7 +156,7 @@ for index, url in enumerate(urls, start=1):
         )
         print("Progress saved:", index)
 
-# 4. SAVE FINAL DATASET
+
 result = pd.DataFrame(scraped_books)
 
 result.to_csv(
